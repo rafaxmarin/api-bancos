@@ -1,0 +1,14 @@
+{
+  "name": "simulador-banco-mercantil",
+  "version": "1.0.0",
+  "description": "Simulador local completo de la API de Banco Mercantil compatible con apimercantil/api-playground",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node tests/verify-all.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}
