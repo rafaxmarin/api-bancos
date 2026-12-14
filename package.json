@@ -1,8 +1,7 @@
 {
   "name": "simulador-banco-mercantil",
   "version": "1.0.0",
-  "description": "Simulador local completo de la API de Banco Mercantil compatible con apimercantil/api-playground",
-  "main": "src/server.js",
+  "description": "Simulador de la API de Banco Mercantil en Next.js con persistencia Appwrite",
   "scripts": {
     "dev": "next dev -p 4000",
     "build": "next build",
@@ -12,7 +11,6 @@
   },
   "dependencies": {
     "dotenv": "^16.4.7",
-    "express": "^4.21.2",
     "next": "^16.5.1",
     "node-appwrite": "^33.0.0",
     "react": "^19.3.1",
