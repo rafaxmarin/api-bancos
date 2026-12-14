@@ -30,13 +30,21 @@ async function post(baseUrl, path, body, clientId = config.CLIENTID) {
 }
 
 async function run() {
-  resetState();
-  const app = createApp();
-  const server = await new Promise((resolve) => {
-    const s = app.listen(0, '127.0.0.1', () => resolve(s));
-  });
-  const port = server.address().port;
-  const baseUrl = `http://127.0.0.1:${port}`;
+  const externalBase = process.env.TEST_BASE_URL;
+  let server = null;
+  let baseUrl = externalBase;
+
+  if (!externalBase) {
+    resetState();
+    const app = createApp();
+    server = await new Promise((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const port = server.address().port;
+    baseUrl = `http://127.0.0.1:${port}`;
+  } else {
+    await fetch(`${baseUrl}/sim/reset`, { method: 'POST' });
+  }
   let passed = 0;
 
   async function test(name, fn) {
@@ -46,7 +54,7 @@ async function run() {
       console.log(`  [PASS] ${name}`);
     } catch (err) {
       console.error(`  [FAIL] ${name}:`, err.message);
-      server.close();
+      if (server) server.close();
       process.exit(1);
     }
   }
@@ -297,8 +305,12 @@ async function run() {
     assert.strictEqual(r.json.transferSearchList[0].paymentReference, '987654321001');
   });
 
-  resetState();
-  server.close();
+  if (server) {
+    resetState();
+    server.close();
+  } else {
+    await fetch(`${baseUrl}/sim/reset`, { method: 'POST' });
+  }
   console.log(`\nTodas las pruebas pasaron correctamente (${passed}/${passed}).\n`);
 }
 

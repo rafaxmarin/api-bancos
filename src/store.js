@@ -2,6 +2,11 @@ const fs = require('fs');
 const path = require('path');
 const config = require('./config');
 const { createSeedData } = require('./seed');
+const {
+  loadStateFromAppwrite,
+  saveStateToAppwrite,
+  resetAppwriteState,
+} = require('./appwrite-store');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
@@ -37,7 +42,7 @@ function loadState() {
 }
 
 function saveState() {
-  if (config.STORAGE_MODE === 'memory') return;
+  if (config.STORAGE_MODE !== 'json') return;
   ensureDir();
   fs.writeFileSync(DB_PATH, JSON.stringify(state, null, 2), 'utf8');
 }
@@ -53,9 +58,37 @@ function resetState() {
   return state;
 }
 
+async function getStateAsync() {
+  if (config.STORAGE_MODE === 'appwrite') {
+    state = await loadStateFromAppwrite();
+    return state;
+  }
+  return getState();
+}
+
+async function saveStateAsync(currentState) {
+  if (currentState) state = currentState;
+  if (config.STORAGE_MODE === 'appwrite') {
+    await saveStateToAppwrite(state);
+    return;
+  }
+  saveState();
+}
+
+async function resetStateAsync() {
+  if (config.STORAGE_MODE === 'appwrite') {
+    state = await resetAppwriteState();
+    return state;
+  }
+  return resetState();
+}
+
 module.exports = {
   getState,
   saveState,
   resetState,
+  getStateAsync,
+  saveStateAsync,
+  resetStateAsync,
   DB_PATH,
 };

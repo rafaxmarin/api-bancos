@@ -1,32 +1,42 @@
 const express = require('express');
 const config = require('../config');
 const { encrypt, decrypt } = require('../crypto');
-const { getState, saveState, resetState } = require('../store');
+const { getStateAsync, saveStateAsync, resetStateAsync } = require('../store');
 const { todayISO } = require('../seed');
 
 const router = express.Router();
 
-router.get('/state', (req, res) => {
-  const state = getState();
-  res.json({
-    config: {
-      baseUrl: `http://${config.HOST}:${config.PORT}/mercantil-banco/sandbox/v1`,
-      merchantId: config.MERCHANTID,
-      clientId: config.CLIENTID,
-      secretKey: config.SECRETKEY,
-      integratorId: config.INTEGRATORID,
-      terminalId: config.TERMINALID,
-      phoneNumber: config.PHONE_NUMBER,
-      storageMode: config.STORAGE_MODE,
-      allowWildcardOtp: config.ALLOW_WILDCARD_OTP,
-    },
-    state,
-  });
+router.get('/state', async (req, res) => {
+  try {
+    const state = await getStateAsync();
+    const proto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+    const host = req.headers['x-forwarded-host'] || req.get('host') || `${config.HOST}:${config.PORT}`;
+    res.json({
+      config: {
+        baseUrl: `${proto}://${host}/mercantil-banco/sandbox/v1`,
+        merchantId: config.MERCHANTID,
+        clientId: config.CLIENTID,
+        secretKey: config.SECRETKEY,
+        integratorId: config.INTEGRATORID,
+        terminalId: config.TERMINALID,
+        phoneNumber: config.PHONE_NUMBER,
+        storageMode: config.STORAGE_MODE,
+        allowWildcardOtp: config.ALLOW_WILDCARD_OTP,
+      },
+      state,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-router.post('/reset', (req, res) => {
-  const state = resetState();
-  res.json({ ok: true, message: 'Datos del simulador restablecidos al estado inicial.', state });
+router.post('/reset', async (req, res) => {
+  try {
+    const state = await resetStateAsync();
+    res.json({ ok: true, message: 'Datos del simulador restablecidos al estado inicial.', state });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 router.post('/encrypt', (req, res) => {
@@ -47,25 +57,48 @@ router.post('/decrypt', (req, res) => {
   }
 });
 
-router.post('/transfers', (req, res) => {
-  const { paymentReference, issuerCustomerId, issuerBankId, amount, concept } = req.body || {};
-  const state = getState();
-  const transfer = {
-    paymentReference: String(paymentReference || Math.floor(100000000000 + Math.random() * 899999999999)),
-    account: state.merchant.accountNumber,
-    issuerCustomerId: String(issuerCustomerId || 'V12345678'),
-    issuerBankId: Number(issuerBankId || 105),
-    transactionType: 1,
-    trxDate: todayISO(),
-    amount: Number(amount || 100),
-    currency: 'ves',
-    status: 'approved',
-    concept: concept || 'Transferencia simulada manualmente',
-  };
-  state.transfers.unshift(transfer);
-  state.merchant.balance = Math.round((state.merchant.balance + transfer.amount) * 100) / 100;
-  saveState();
-  res.json({ ok: true, transfer });
+router.post('/transfers', async (req, res) => {
+  try {
+    const { paymentReference, issuerCustomerId, issuerBankId, amount, concept } = req.body || {};
+    const state = await getStateAsync();
+    const parsedAmount = Math.round((Number(amount || 100) + Number.EPSILON) * 100) / 100;
+    const customerId = String(issuerCustomerId || 'V12345678');
+
+    const customer = state.customers.find((c) => c.customerId.toUpperCase() === customerId.toUpperCase());
+    if (customer && customer.accounts[0]) {
+      if (customer.accounts[0].balance < parsedAmount) {
+        return res.status(400).json({
+          ok: false,
+          error: `Fondos insuficientes para ${customer.name}. Disponible: Bs. ${customer.accounts[0].balance.toFixed(2)}`,
+        });
+      }
+      customer.accounts[0].balance = Math.round((customer.accounts[0].balance - parsedAmount + Number.EPSILON) * 100) / 100;
+    }
+
+    const transfer = {
+      paymentReference: String(paymentReference || Math.floor(100000000000 + Math.random() * 899999999999)),
+      account: state.merchant.accountNumber,
+      issuerCustomerId: customerId,
+      issuerBankId: Number(issuerBankId || 105),
+      transactionType: 1,
+      trxDate: todayISO(),
+      amount: parsedAmount,
+      currency: 'ves',
+      status: 'approved',
+      concept: concept || 'Transferencia simulada',
+    };
+    state.transfers.unshift(transfer);
+    state.merchant.balance = Math.round((state.merchant.balance + parsedAmount + Number.EPSILON) * 100) / 100;
+    await saveStateAsync(state);
+    res.json({
+      ok: true,
+      transfer,
+      customerBalance: customer && customer.accounts[0] ? customer.accounts[0].balance : null,
+      merchantBalance: state.merchant.balance,
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
 });
 
 module.exports = router;

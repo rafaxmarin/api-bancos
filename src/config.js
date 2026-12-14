@@ -11,4 +11,8 @@ module.exports = {
   PHONE_NUMBER: process.env.PHONE_NUMBER || '584141234567',
   STORAGE_MODE: (process.env.STORAGE_MODE || 'json').toLowerCase(),
   ALLOW_WILDCARD_OTP: String(process.env.ALLOW_WILDCARD_OTP || 'true').toLowerCase() === 'true',
+  APPWRITE_ENDPOINT: process.env.APPWRITE_ENDPOINT || 'https://cloud.appwrite.io/v1',
+  APPWRITE_PROJECT_ID: process.env.APPWRITE_PROJECT_ID || '',
+  APPWRITE_API_KEY: process.env.APPWRITE_API_KEY || '',
+  APPWRITE_DATABASE_ID: process.env.APPWRITE_DATABASE_ID || 'cuentas_prueba',
 };

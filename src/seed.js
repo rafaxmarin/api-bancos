@@ -34,7 +34,7 @@ function createSeedData() {
         phoneNumber: '584142223344',
         bankId: 105,
         accounts: [
-          { accountNumber: '01050001000011112222', accountType: 'CC', balance: 15000.0, currency: 'ves' },
+          { accountNumber: '01050001000011112222', accountType: 'CC', balance: 50000.0, currency: 'ves' },
           { accountNumber: '01050001000011113333', accountType: 'CA', balance: 4500.0, currency: 'ves' },
         ],
       },
@@ -66,7 +66,7 @@ function createSeedData() {
         expirationDate: '2029/12',
         cvv: '123',
         status: 'active',
-        label: 'TDD Activa (María Pérez - CC Bs. 15.000)',
+        label: 'TDD Activa (María Pérez - CC Bs. 50.000)',
       },
       {
         cardNumber: '4532123456789012',

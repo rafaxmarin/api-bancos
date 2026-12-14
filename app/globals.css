@@ -85,7 +85,6 @@ main {
 .btn-orange { background: var(--orange); }
 .btn-outline { background: transparent; border: 1px solid rgba(255, 255, 255, 0.45); color: #fff; }
 .btn-secondary { background: #e5ecf4; color: var(--navy); }
-.btn-sm { padding: 4px 9px; font-size: 0.78rem; }
 
 .tabs {
   display: flex;
@@ -107,8 +106,6 @@ main {
   color: var(--navy);
   border-bottom-color: var(--orange);
 }
-.tab-panel { display: none; }
-.tab-panel.active { display: block; }
 
 .form-grid {
   display: grid;
@@ -204,5 +201,6 @@ th { color: var(--muted); font-weight: 700; font-size: 0.75rem; text-transform: 
   padding: 10px 12px;
   font-size: 0.8rem;
   font-family: ui-monospace, Consolas, monospace;
+  line-height: 1.65;
 }
 .muted { color: var(--muted); font-size: 0.82rem; }

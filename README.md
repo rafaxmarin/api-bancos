@@ -48,7 +48,7 @@ Base URL compatible con `api-playground`:
   - `TERMINALID=abcde`
   - `PHONE_NUMBER=584141234567`
 - **Clientes:**
-  - `V12345678` (María Pérez) — Tel: `584142223344` — CC Bs. 15.000 / CA Bs. 4.500
+  - `V12345678` (María Pérez) — Tel: `584142223344` — CC Bs. 50.000 / CA Bs. 4.500
   - `V87654321` (Carlos Rodríguez) — Tel: `584245556677` — CC Bs. 120
   - `V11223344` (Ana Gómez) — Tel: `584129998877` — CA Bs. 10 (para probar fondos insuficientes)
 - **Tarjetas:**
