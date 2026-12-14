@@ -56,6 +56,15 @@ function createSeedData() {
           { accountNumber: '01050003000077778888', accountType: 'CA', balance: 10.0, currency: 'ves' },
         ],
       },
+      {
+        customerId: 'V20304050',
+        name: 'Luis Martínez',
+        phoneNumber: '584147778899',
+        bankId: 105,
+        accounts: [
+          { accountNumber: '01050004000099990000', accountType: 'CC', balance: 200000.0, currency: 'ves' },
+        ],
+      },
     ],
     cards: [
       {
@@ -67,6 +76,16 @@ function createSeedData() {
         cvv: '123',
         status: 'active',
         label: 'TDD Activa (María Pérez - CC Bs. 50.000)',
+      },
+      {
+        cardNumber: '5012345678905678',
+        type: 'tdd',
+        customerId: 'V20304050',
+        accountType: 'CC',
+        expirationDate: '2030/12',
+        cvv: '456',
+        status: 'active',
+        label: 'TDD Activa (Luis Martínez - CC Bs. 200.000)',
       },
       {
         cardNumber: '4532123456789012',

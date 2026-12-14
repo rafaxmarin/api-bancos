@@ -39,25 +39,35 @@ async function listAll(collectionId) {
 }
 
 async function loadStateFromAppwrite() {
-  const [
-    merchants,
-    customersRaw,
-    accountsRaw,
-    cards,
-    otps,
-    c2pTransactions,
-    cardTransactions,
-    transfers,
-  ] = await Promise.all([
-    listAll(COLLECTIONS.MERCHANTS),
-    listAll(COLLECTIONS.CUSTOMERS),
-    listAll(COLLECTIONS.ACCOUNTS),
-    listAll(COLLECTIONS.CARDS),
-    listAll(COLLECTIONS.OTPS),
-    listAll(COLLECTIONS.C2P_TRANSACTIONS),
-    listAll(COLLECTIONS.CARD_TRANSACTIONS),
-    listAll(COLLECTIONS.TRANSFERS),
-  ]);
+  const results = {};
+  const collections = [
+    ['merchants', COLLECTIONS.MERCHANTS],
+    ['customersRaw', COLLECTIONS.CUSTOMERS],
+    ['accountsRaw', COLLECTIONS.ACCOUNTS],
+    ['cards', COLLECTIONS.CARDS],
+    ['otps', COLLECTIONS.OTPS],
+    ['c2pTransactions', COLLECTIONS.C2P_TRANSACTIONS],
+    ['cardTransactions', COLLECTIONS.CARD_TRANSACTIONS],
+    ['transfers', COLLECTIONS.TRANSFERS],
+  ];
+
+  await runWithConcurrency(
+    collections.map(([key, colId]) => async () => {
+      results[key] = await listAll(colId);
+    }),
+    3
+  );
+
+  const {
+    merchants = [],
+    customersRaw = [],
+    accountsRaw = [],
+    cards = [],
+    otps = [],
+    c2pTransactions = [],
+    cardTransactions = [],
+    transfers = [],
+  } = results;
 
   const seed = createSeedData();
   const merchant = merchants[0] || seed.merchant;
@@ -90,13 +100,25 @@ function cleanDoc(obj, allowedKeys) {
   return doc;
 }
 
+async function runWithConcurrency(taskFns, concurrency = 4) {
+  let idx = 0;
+  async function worker() {
+    while (idx < taskFns.length) {
+      const current = idx++;
+      await taskFns[current]();
+    }
+  }
+  const workers = Array.from({ length: Math.min(concurrency, taskFns.length) }, () => worker());
+  await Promise.all(workers);
+}
+
 async function saveStateToAppwrite(state) {
   const db = getDb();
   const dbId = config.APPWRITE_DATABASE_ID;
   const tasks = [];
 
   // Merchant
-  tasks.push(
+  tasks.push(() =>
     db.upsertDocument(
       dbId,
       COLLECTIONS.MERCHANTS,
@@ -110,7 +132,7 @@ async function saveStateToAppwrite(state) {
 
   // Customers & Accounts
   for (const c of state.customers) {
-    tasks.push(
+    tasks.push(() =>
       db.upsertDocument(
         dbId,
         COLLECTIONS.CUSTOMERS,
@@ -119,7 +141,7 @@ async function saveStateToAppwrite(state) {
       )
     );
     for (const acc of c.accounts || []) {
-      tasks.push(
+      tasks.push(() =>
         db.upsertDocument(
           dbId,
           COLLECTIONS.ACCOUNTS,
@@ -134,7 +156,7 @@ async function saveStateToAppwrite(state) {
 
   // Cards
   for (const card of state.cards) {
-    tasks.push(
+    tasks.push(() =>
       db.upsertDocument(
         dbId,
         COLLECTIONS.CARDS,
@@ -150,7 +172,7 @@ async function saveStateToAppwrite(state) {
   // OTPs (últimos 20)
   for (const otp of (state.otps || []).slice(0, 20)) {
     const docId = String(otp.id || `otp_${otp.code}_${otp.customerId}`).replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 36);
-    tasks.push(
+    tasks.push(() =>
       db.upsertDocument(
         dbId,
         COLLECTIONS.OTPS,
@@ -165,7 +187,7 @@ async function saveStateToAppwrite(state) {
 
   // C2P Transactions (últimas 30)
   for (const t of (state.c2pTransactions || []).slice(0, 30)) {
-    tasks.push(
+    tasks.push(() =>
       db.upsertDocument(
         dbId,
         COLLECTIONS.C2P_TRANSACTIONS,
@@ -182,7 +204,7 @@ async function saveStateToAppwrite(state) {
 
   // Card Transactions (últimas 30)
   for (const t of (state.cardTransactions || []).slice(0, 30)) {
-    tasks.push(
+    tasks.push(() =>
       db.upsertDocument(
         dbId,
         COLLECTIONS.CARD_TRANSACTIONS,
@@ -198,7 +220,7 @@ async function saveStateToAppwrite(state) {
 
   // Transfers (últimas 30)
   for (const t of (state.transfers || []).slice(0, 30)) {
-    tasks.push(
+    tasks.push(() =>
       db.upsertDocument(
         dbId,
         COLLECTIONS.TRANSFERS,
@@ -211,7 +233,7 @@ async function saveStateToAppwrite(state) {
     );
   }
 
-  await Promise.all(tasks);
+  await runWithConcurrency(tasks, 4);
 }
 
 async function clearCollection(collectionId) {
